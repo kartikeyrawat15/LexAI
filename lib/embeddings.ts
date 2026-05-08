@@ -4,7 +4,7 @@ export type EmbeddedChunk = LegalChunk & {
   vector: number[];
 };
 
-const OLLAMA_BASE = "http://localhost:11434";
+const OLLAMA_BASE = process.env.OLLAMA_URL || "http://localhost:11434";
 const OLLAMA_MODEL = "nomic-embed-text";
 const EXPECTED_DIM = 768;
 const PROGRESS_INTERVAL = 10;

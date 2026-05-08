@@ -85,7 +85,7 @@ export async function POST(request: Request) {
 
   try {
     await initVectorStore();
-    const queryVector = await embedQuery(KEY_CLAIMS_QUERY);
+    const queryVector = await embedQuery(KEY_CLAIMS_QUERY, apiKey);
     const pool = await searchChunks(queryVector, SEARCH_POOL_SIZE);
     const buckets = bucketBySource(pool, cleanSources);
 

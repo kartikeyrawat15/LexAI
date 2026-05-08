@@ -30,11 +30,59 @@ Important rules:
 - Only answer Indian law questions
 - Never use words like: hereinafter, aforementioned, notwithstanding, thereof`;
 
-export async function embedQuery(query: string): Promise<number[]> {
-  const preview = query.length > 80 ? query.slice(0, 80) + "..." : query;
-  console.log(`[embedQuery] embedding: "${preview}"`);
+const GEMINI_EMBED_MODEL = "models/gemini-embedding-001";
+const GEMINI_EMBED_DIM = 768;
 
-  const vector = await embedQueryString(query);
+async function embedWithGemini(
+  query: string,
+  apiKey: string
+): Promise<number[]> {
+  const url = `https://generativelanguage.googleapis.com/v1beta/${GEMINI_EMBED_MODEL}:embedContent?key=${encodeURIComponent(
+    apiKey
+  )}`;
+
+  const response = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: GEMINI_EMBED_MODEL,
+      content: { parts: [{ text: query }] },
+      taskType: "RETRIEVAL_QUERY",
+      outputDimensionality: GEMINI_EMBED_DIM,
+    }),
+  });
+
+  if (!response.ok) {
+    const detail = await response.text();
+    throw new Error(
+      `Gemini embedding failed: ${response.status} ${response.statusText} — ${detail}`
+    );
+  }
+
+  const data = (await response.json()) as {
+    embedding?: { values?: number[] };
+  };
+  const vector = data.embedding?.values;
+  if (!vector || vector.length === 0) {
+    throw new Error("Gemini returned empty embedding");
+  }
+
+  // MRL truncation requires renormalization to keep cosine similarity valid.
+  const magnitude = Math.sqrt(vector.reduce((sum, v) => sum + v * v, 0));
+  return magnitude === 0 ? vector : vector.map((v) => v / magnitude);
+}
+
+export async function embedQuery(
+  query: string,
+  apiKey: string
+): Promise<number[]> {
+  const preview = query.length > 80 ? query.slice(0, 80) + "..." : query;
+  const provider = process.env.OLLAMA_URL ? "ollama" : "gemini";
+  console.log(`[embedQuery] provider=${provider} embedding: "${preview}"`);
+
+  const vector = process.env.OLLAMA_URL
+    ? await embedQueryString(query)
+    : await embedWithGemini(query, apiKey);
 
   console.log(
     `[embedQuery] vector length=${vector.length}, first 5: [${vector

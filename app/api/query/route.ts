@@ -49,7 +49,7 @@ export async function POST(request: Request) {
 
     await initVectorStore();
     const expandedQuery = expandQuery(cleanQuery);
-    const queryVector = await embedQuery(expandedQuery);
+    const queryVector = await embedQuery(expandedQuery, apiKey);
     const retrieved = await searchChunks(queryVector, 8, cleanQuery);
 
     const stream = await queryWithRAG(cleanQuery, retrieved, apiKey);
