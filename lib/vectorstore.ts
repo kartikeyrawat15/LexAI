@@ -285,6 +285,7 @@ export async function searchChunks(
 
   console.log(
     "[searchChunks] top 5 distances:",
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     results.slice(0, 5).map((r: any) => ({
       source: r.source,
       section: r.sectionNumber,
@@ -292,6 +293,7 @@ export async function searchChunks(
     }))
   );
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   return results.map((r: any) => ({
     sectionNumber: r.sectionNumber,
     sectionTitle: r.sectionTitle,
